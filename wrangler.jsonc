@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "friendslop",
+  "main": "src/index.ts",
+  // Keep this at 2026-08-11 or later. `verifyKey` in @discordkit/core 4.3.0 needs `Buffer`, which older dates lack, and without it every request from Discord is refused.
+  "compatibility_date": "2026-08-11",
+  // Keep each run's logs for three days. The code never logs a user id, a Steam id or a game list.
+  "observability": { "enabled": true },
+  // Version URLs would be extra public doors to the same data.
+  "preview_urls": false,
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [{ "name": "CHECK_IN", "class_name": "CheckIn" }]
+  },
+  "migrations": [
+    {
+      // SQLite-backed objects are the only kind on the free plan.
+      "tag": "v1",
+      "new_sqlite_classes": ["CheckIn"]
+    }
+  ]
+}

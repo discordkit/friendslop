@@ -1,0 +1,53 @@
+{
+  "name": "friendslop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A Discord bot that finds the multiplayer Steam games everyone at game night already owns.",
+  "keywords": [
+    "discord",
+    "discord-bot",
+    "steam",
+    "game-night",
+    "cloudflare-workers",
+    "durable-objects"
+  ],
+  "license": "MIT",
+  "author": "Drake Costa <drake@saeris.io>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/discordkit/friendslop.git"
+  },
+  "bugs": {
+    "url": "https://github.com/discordkit/friendslop/issues"
+  },
+  "homepage": "https://github.com/discordkit/friendslop#readme",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@discordkit/client": "^4.6.0",
+    "@discordkit/core": "^4.3.0",
+    "@discordkit/oauth": "^0.2.0",
+    "nostics": "1.3.0",
+    "valibot": "^1.5.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.67.0",
+    "@cloudflare/vitest-plugin": "1.6.0",
+    "@cloudflare/workers-types": "5.20261107.1",
+    "@saeris/configs": "1.7.0",
+    "@varlock/bumpy": "1.19.0",
+    "msw": "^3.0.4",
+    "typescript": "^6.0.3",
+    "varlock": "^1.24.0",
+    "vite-plus": "1.8.0",
+    "vitest": "5.1.1",
+    "wrangler": "4.158.0"
+  },
+  "packageManager": "yarn@4.19.0",
+  "resolutions": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vitest": "5.1.1"
+  }
+}

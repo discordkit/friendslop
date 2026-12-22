@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Least privilege. No secrets: the tests drive workerd locally and never reach
+# Discord. `pull-requests: write` is only so bumpy can post its release plan.
+permissions:
+  contents: read
+  pull-requests: write
+
+# A newer commit on the same ref supersedes an in-flight run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Check & Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # bumpy compares against `main` to see what changed; a shallow clone
+          # has no merge base to compare against.
+          fetch-depth: 0
+
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: "lts"
+          cache: true
+
+      - run: vp check
+
+      - run: vp test
+
+      # Proves the Worker bundles for a deploy, not just that it runs in Vitest.
+      - run: vp run check:bundle
+
+      # Last, deliberately. This gate fails a PR with no bump file, and a
+      # failing step skips the rest of the job — running it first would cost a
+      # contributor all their test signal over a missing changelog entry.
+      - name: Release plan
+        run: yarn dlx @varlock/bumpy@1.19.0 ci check
+        env:
+          GH_TOKEN: ${{ github.token }}
