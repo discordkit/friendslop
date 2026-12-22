@@ -1,6 +1,6 @@
 {
   "name": "friendslop",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "A Discord bot that finds the multiplayer Steam games everyone at game night already owns.",
   "keywords": [
