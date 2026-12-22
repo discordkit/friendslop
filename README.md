@@ -62,7 +62,8 @@ Browser ── GET /connect/callback ───> Worker ──>   ├─ who is i
 
 - **No Gateway connection.** This is the big difference from [inbou][inbou], which reads typed messages and so must hold a socket open. This bot has only commands and buttons, which Discord can send over HTTP. One always-on Gateway connection uses about 10,800 of the 13,000 GB-seconds a free Cloudflare account gets each day, so a second bot holding its own would not fit beside inbou.
 - **The timer is a Durable Object alarm.** It survives eviction and costs nothing while it waits. Discord draws the countdown itself.
-- **At most 25 players per check-in.** The free plan allows 50 outgoing requests per run. That covers 25 libraries, up to 15 store lookups of 200 games each, and two messages.
+- **At most 25 players per check-in.** The free plan allows 50 outgoing requests per run. That covers 25 libraries, up to 15 store lookups of 200 games each, Discord's list of games, and two messages.
+- **Game names link to Discord's game profiles.** Discord's list of games gives the Steam ID of each one, so the match is exact. Discord does not document that list. If it goes away, the bot shows plain names.
 
 | File                                         | What is in it                                              |
 | -------------------------------------------- | ---------------------------------------------------------- |
@@ -71,6 +72,7 @@ Browser ── GET /connect/callback ───> Worker ──>   ├─ who is i
 | [`src/interactions.ts`](src/interactions.ts) | Commands and buttons                                       |
 | [`src/connect.ts`](src/connect.ts)           | OAuth: from a Discord approval to a Steam ID               |
 | [`src/steam.ts`](src/steam.ts)               | Libraries and store lookups                                |
+| [`src/gameLinks.ts`](src/gameLinks.ts)       | Discord's game profiles, matched by Steam ID               |
 | [`src/render.ts`](src/render.ts)             | Everything the bot says                                    |
 
 ## 📦 Setup
@@ -145,6 +147,10 @@ The connect step broke. Usually `DISCORD_CLIENT_SECRET` is wrong, or the callbac
 ### STEAM_REQUEST_FAILED
 
 Steam refused or did not answer. A 401 or 403 means `STEAM_API_KEY` is wrong. Otherwise wait: Steam goes down for maintenance most Tuesdays.
+
+### GAME_LINKS_FAILED
+
+The results went out with plain game names, because Discord's list of games could not be read. Once is usually Discord being busy. Every time means that Discord changed the list, so fix [`src/gameLinks.ts`](src/gameLinks.ts).
 
 ### UNKNOWN_INTERACTION
 

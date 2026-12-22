@@ -73,6 +73,8 @@ let sent: {
   body: string;
 }[];
 let canPost: boolean;
+/** What Discord answers when asked for its list of games. */
+let discordGames: () => Response;
 
 const steamOf = (userId: string): string => `7656119${userId.slice(-10)}`;
 
@@ -138,6 +140,7 @@ const fakeNetwork = async (
       }
     });
   }
+  if (path === `/applications/detectable`) return discordGames();
   if (path.startsWith(`/channels/`) && !canPost) {
     return Response.json({ message: `Missing Access` }, { status: 403 });
   }
@@ -268,6 +271,7 @@ describe(`friendslop`, () => {
     channel = `4000000000000000${String(channels).padStart(2, `0`)}`;
     sent = [];
     canPost = true;
+    discordGames = () => Response.json([]);
     people = {
       [HOST]: {
         steamId: steamOf(HOST),
@@ -323,6 +327,48 @@ describe(`friendslop`, () => {
       // WHY: this is the bot's central promise.
       await expect(stored(channel)).resolves.toEqual([]);
     });
+
+    it(`links each game to its profile in Discord, by Steam id`, async () => {
+      // WHY: a wrong match would send people to a different game. Stores number their games separately, so the same number in another store means nothing.
+      discordGames = () =>
+        Response.json([
+          { id: `600000000000000001`, name: `No stores listed` },
+          {
+            id: `600000000000000002`,
+            third_party_skus: [{ distributor: `xbox`, id: String(COOP) }]
+          },
+          {
+            id: `600000000000000003`,
+            third_party_skus: [
+              { distributor: `epic`, id: null },
+              { distributor: `steam`, id: String(COOP) }
+            ]
+          }
+        ]);
+      await command(channel, HOST, `start`);
+      await joinAs(channel, HOST);
+      await joinAs(channel, GUEST);
+      await runDurableObjectAlarm(objectFor(channel));
+      const results = posts().at(-1) ?? ``;
+      expect(results).toContain(`<@$600000000000000003>`);
+      expect(results).not.toContain(`600000000000000002`);
+    });
+
+    it.each([
+      [`is down`, () => new Response(null, { status: 503 })],
+      [`has changed`, () => Response.json({ games: [] })]
+    ])(
+      `still lists the games when Discord's list %s`,
+      async (_name, answer) => {
+        // WHY: the check-in is already erased by then, so an error here would cost the group their list.
+        discordGames = answer;
+        await command(channel, HOST, `start`);
+        await joinAs(channel, HOST);
+        await joinAs(channel, GUEST);
+        await runDurableObjectAlarm(objectFor(channel));
+        expect(posts().at(-1)).toContain(`Haunted Co-op`);
+      }
+    );
 
     it(`never shows a Steam id, or sends one to Discord`, async () => {
       await command(channel, HOST, `start`);

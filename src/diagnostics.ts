@@ -36,6 +36,14 @@ export const diagnostics = defineDiagnostics({
         `A 401 or 403 means STEAM_API_KEY is wrong. Anything else is usually Steam itself, which goes down for maintenance on Tuesdays.`
     },
 
+    /** Discord's list of games. The results still go out, with plain names. */
+    GAME_LINKS_FAILED: {
+      why: (p: { detail: string }) =>
+        `The results went out without links to Discord's game profiles: ${p.detail}`,
+      fix: (_p: { detail: string }) =>
+        `Once is usually Discord being busy. Every time means that Discord changed the list, which it does not document: see src/gameLinks.ts.`
+    },
+
     /** Almost always means the registered commands and the code have drifted. */
     UNKNOWN_INTERACTION: {
       why: (p: { name: string }) => `No handler for interaction \`${p.name}\`.`,

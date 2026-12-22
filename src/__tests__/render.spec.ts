@@ -47,6 +47,7 @@ describe(`cards`, () => {
       resultsCard({
         playerIds: PLAYERS,
         unreadable: [],
+        discordIds: new Map(),
         groups: [group(`Horror`, [`Phasmophobia`])]
       })
     ]
@@ -84,8 +85,12 @@ describe(`resultsCard`, () => {
       { length: 25 },
       (_, i) => `2000000000000000${String(i).padStart(2, `0`)}`
     );
+    // Half of them linked, because a link is longer or shorter than the name it replaces.
+    const discordIds = new Map(
+      Array.from({ length: 30 }, (_, i) => [i * 2, `1384276457596911676`])
+    );
     const text = textOf(
-      resultsCard({ playerIds: players, unreadable: [], groups })
+      resultsCard({ playerIds: players, unreadable: [], discordIds, groups })
     );
     expect(text.length).toBeLessThanOrEqual(4000);
     for (const { genre } of groups) expect(text).toContain(`**${genre}**`);
@@ -98,10 +103,24 @@ describe(`resultsCard`, () => {
       resultsCard({
         playerIds: PLAYERS,
         unreadable: [`200000000000000003`],
+        discordIds: new Map(),
         groups: [group(`Horror`, [`Phasmophobia`])]
       })
     );
     expect(text).toContain(`<@200000000000000003>`);
+  });
+
+  it(`links a game to its Discord profile, and names one that has none`, () => {
+    // WHY: a link shows Discord's own name for the game. Without an id there is nothing to link to, but the group still owns the game, so it must not vanish.
+    const text = textOf(
+      resultsCard({
+        playerIds: PLAYERS,
+        unreadable: [],
+        discordIds: new Map([[0, `1384276457596911676`]]),
+        groups: [group(`Adventure`, [`PEAK`, `Tiny Indie Game`])]
+      })
+    );
+    expect(text).toContain(`<@$1384276457596911676> · Tiny Indie Game`);
   });
 
   it(`does not let a game name format or ping`, () => {
@@ -109,6 +128,7 @@ describe(`resultsCard`, () => {
       resultsCard({
         playerIds: PLAYERS,
         unreadable: [],
+        discordIds: new Map(),
         groups: [group(`Action`, [`**@everyone** <@1>`])]
       })
     );
@@ -121,6 +141,7 @@ describe(`resultsCard`, () => {
       resultsCard({
         playerIds: [HOST],
         unreadable: [],
+        discordIds: new Map(),
         groups: [group(`Horror`, [`Phasmophobia`])]
       })
     );

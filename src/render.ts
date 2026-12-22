@@ -4,7 +4,7 @@ import {
   type ActionRow,
   type MessageComponent
 } from "@discordkit/client";
-import type { GenreGroup } from "./games.js";
+import type { Game, GenreGroup } from "./games.js";
 
 /**
  * Everything the bot says in Discord.
@@ -91,20 +91,39 @@ export const closedCard = (playerIds: readonly string[]): MessageComponent =>
 const plain = (name: string): string =>
   name.replaceAll(/[\\*_~`|[\]<>@#]/gu, `\\$&`);
 
-const genreBlock = ({ genre, games }: GenreGroup, limit: number): string => {
+/** Discord's own ids for games, by Steam app id. */
+type DiscordIds = ReadonlyMap<number, string>;
+
+/** `<@$id>` shows a game's name and opens its profile in Discord. A game that Discord does not know is plain text. */
+const gameName = ({ id, name }: Game, discordIds: DiscordIds): string => {
+  const discordId = discordIds.get(id);
+  return discordId === undefined ? plain(name) : `<@$${discordId}>`;
+};
+
+const genreBlock = (
+  { genre, games }: GenreGroup,
+  discordIds: DiscordIds,
+  limit: number
+): string => {
   const hidden = games.length - limit;
-  const names = games.slice(0, limit).map(({ name }) => plain(name));
+  const names = games.slice(0, limit).map((g) => gameName(g, discordIds));
   return `**${genre}**\n${names.join(` · `)}${hidden > 0 ? ` · *and ${String(hidden)} more*` : ``}`;
 };
 
 /** The longest list that fits in one message. Every genre is shortened by the same rule, so none disappears. */
-const fitGroups = (groups: readonly GenreGroup[], room: number): string => {
+const fitGroups = (
+  groups: readonly GenreGroup[],
+  discordIds: DiscordIds,
+  room: number
+): string => {
   const longest = Math.max(...groups.map(({ games }) => games.length));
+  const upTo = (limit: number): string =>
+    groups.map((g) => genreBlock(g, discordIds, limit)).join(`\n\n`);
   for (let limit = longest; limit > 1; limit--) {
-    const text = groups.map((g) => genreBlock(g, limit)).join(`\n\n`);
+    const text = upTo(limit);
     if (text.length <= room) return text;
   }
-  return groups.map((g) => genreBlock(g, 1)).join(`\n\n`);
+  return upTo(1);
 };
 
 export interface Outcome {
@@ -113,6 +132,7 @@ export interface Outcome {
   /** Everyone who joined, but whose library could not be read at the end. */
   unreadable: readonly string[];
   groups: readonly GenreGroup[];
+  discordIds: DiscordIds;
 }
 
 const DISCLAIMER = `-# Adults-only games are left out. Data from Steam, as is. Not affiliated with Valve.`;
@@ -120,7 +140,8 @@ const DISCLAIMER = `-# Adults-only games are left out. Data from Steam, as is. N
 export const resultsCard = ({
   playerIds,
   unreadable,
-  groups
+  groups,
+  discordIds
 }: Outcome): MessageComponent => {
   const skipped =
     unreadable.length === 0
@@ -158,7 +179,10 @@ export const resultsCard = ({
     ...skipped
   ].join(`\n\n`);
   const room = TEXT_MAX - top.length - DISCLAIMER.length - 4;
-  return card(RESULTS, [top, fitGroups(groups, room), DISCLAIMER].join(`\n\n`));
+  return card(
+    RESULTS,
+    [top, fitGroups(groups, discordIds, room), DISCLAIMER].join(`\n\n`)
+  );
 };
 
 /** Steam or the store failed, so there is no list to show. */

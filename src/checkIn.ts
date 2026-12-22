@@ -10,7 +10,8 @@ import {
 import { readAccount } from "./connect.js";
 import { diagnostics, statusOf } from "./diagnostics.js";
 import type { Env } from "./env.js";
-import { inCommon, playableByGenre } from "./games.js";
+import { getDiscordIds } from "./gameLinks.js";
+import { inCommon, playableByGenre, type GenreGroup } from "./games.js";
 import type { ConnectResult } from "./page.js";
 import {
   closedCard,
@@ -55,7 +56,7 @@ const PENDING = `pending:`;
 /** Shorter than the fifteen minutes an interaction token lives, so the private reply can always be rewritten. */
 const LINK_TTL = 10 * 60_000;
 
-/** One request per library, plus up to 15 to the store and 2 to Discord, stays under the free plan's 50 per run. */
+/** One request per library, plus up to 15 to the store and 3 to Discord, stays under the free plan's 50 per run. */
 export const MAX_PLAYERS = 25;
 
 const message = (
@@ -85,6 +86,21 @@ const attempt = async <T>(
     // oxlint-disable-next-line new-cap -- nostics diagnostic codes are SCREAMING_CASE by design
     diagnostics.DISCORD_REQUEST_FAILED({ action, status: statusOf(error) });
     return null;
+  }
+};
+
+/** Discord's ids for the listed games. Links are an extra, so if this fails the list still goes out, with plain names. */
+const discordIdsFor = async (
+  groups: readonly GenreGroup[]
+): Promise<Map<number, string>> => {
+  try {
+    return await getDiscordIds(
+      groups.flatMap(({ games }) => games.map(({ id }) => id))
+    );
+  } catch (error) {
+    // oxlint-disable-next-line new-cap -- nostics diagnostic codes are SCREAMING_CASE by design
+    diagnostics.GAME_LINKS_FAILED({ detail: detailOf(error) });
+    return new Map();
   }
 };
 
@@ -357,7 +373,8 @@ export class CheckIn extends DurableObject<Env> {
       const shared =
         read.length < 2 ? [] : inCommon(read.map(({ library }) => library));
       const groups = playableByGenre(await getGames(shared));
-      return resultsCard({ playerIds, unreadable, groups });
+      const discordIds = await discordIdsFor(groups);
+      return resultsCard({ playerIds, unreadable, groups, discordIds });
     } catch (error) {
       // oxlint-disable-next-line new-cap -- nostics diagnostic codes are SCREAMING_CASE by design
       diagnostics.STEAM_REQUEST_FAILED({
